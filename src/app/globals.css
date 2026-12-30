@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+:root {
+  --bg-offwhite: #F4F2ED;
+  --ink: #0A0A0A;
+  --soft-black: #161616;
+  --accent-red: #FF1E1E;
+  --deep-red: #D9040F;
+  --grey-text: #6B6B6B;
+  --line: #E3E0D8;
+  --badge-yellow: #FFD21F;
+  --badge-orange: #FF7A1A;
+}
+
+@theme inline {
+  --color-bg-offwhite: var(--bg-offwhite);
+  --color-ink: var(--ink);
+  --color-soft-black: var(--soft-black);
+  --color-accent-red: var(--accent-red);
+  --color-deep-red: var(--deep-red);
+  --color-grey-text: var(--grey-text);
+  --color-line: var(--line);
+  --color-badge-yellow: var(--badge-yellow);
+  --color-badge-orange: var(--badge-orange);
+  --font-display: var(--font-inter-tight), "Inter Tight", sans-serif;
+  --font-sans: var(--font-inter), "Inter", sans-serif;
+}
+
+html {
+  background-color: var(--bg-offwhite);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  scroll-behavior: auto;
+}
+
+body {
+  background-color: var(--bg-offwhite);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+.micro-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hard-border {
+  border: 1.5px solid var(--ink);
+}
+
+.hard-shadow {
+  box-shadow: 4px 4px 0px var(--ink);
+}
+
+.hard-shadow-hover {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hard-shadow-hover:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 7px 7px 0px var(--ink);
+}
+
+/* Subtle film grain overlay */
+.grain-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0.038;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 22s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+  .hard-shadow-hover,
+  .hard-shadow-hover:hover {
+    transition: none;
+    transform: none;
+  }
+}
