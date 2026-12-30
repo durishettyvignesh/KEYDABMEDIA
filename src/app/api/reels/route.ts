@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { promises as fs } from "fs";
+import os from "os";
 import path from "path";
-import type { ReelCategory, ReelItem } from "@/data/reels";
+import { REELS, type ReelCategory, type ReelItem } from "@/data/reels";
 import {
   extractInstagramShortcode,
   normalizeInstagramUrl,
 } from "@/lib/instagram";
 
 const STORE_PATH = path.join(process.cwd(), "src", "data", "reels-store.json");
+const TMP_STORE_PATH = path.join(os.tmpdir(), "keydab-reels-store.json");
 
 const CATEGORY_ACCENT: Record<ReelCategory, string> = {
   Social: "#FF7A1A",
@@ -16,25 +18,48 @@ const CATEGORY_ACCENT: Record<ReelCategory, string> = {
   "3D Videos": "#FFD21F",
 };
 
+let memoryStore: ReelItem[] | null = null;
+
 async function readStore(): Promise<ReelItem[]> {
-  const raw = await fs.readFile(STORE_PATH, "utf-8");
-  return JSON.parse(raw) as ReelItem[];
+  if (memoryStore) return memoryStore;
+
+  for (const filePath of [TMP_STORE_PATH, STORE_PATH]) {
+    try {
+      const raw = await fs.readFile(filePath, "utf-8");
+      const parsed = JSON.parse(raw) as ReelItem[];
+      if (Array.isArray(parsed)) {
+        memoryStore = parsed;
+        return parsed;
+      }
+    } catch {
+      // Try next fallback
+    }
+  }
+
+  memoryStore = [...REELS];
+  return memoryStore;
 }
 
-async function writeStore(reels: ReelItem[]): Promise<void> {
-  await fs.writeFile(STORE_PATH, JSON.stringify(reels, null, 2) + "\n", "utf-8");
+async function writeStore(reels: ReelItem[]): Promise<"file" | "tmp" | "memory"> {
+  memoryStore = reels;
+  const payload = JSON.stringify(reels, null, 2) + "\n";
+
+  try {
+    await fs.writeFile(STORE_PATH, payload, "utf-8");
+    return "file";
+  } catch {
+    try {
+      await fs.writeFile(TMP_STORE_PATH, payload, "utf-8");
+      return "tmp";
+    } catch {
+      return "memory";
+    }
+  }
 }
 
 export async function GET() {
-  try {
-    const reels = await readStore();
-    return NextResponse.json({ reels });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to load reels" },
-      { status: 500 }
-    );
-  }
+  const reels = await readStore();
+  return NextResponse.json({ reels });
 }
 
 export async function POST(req: NextRequest) {
@@ -73,13 +98,17 @@ export async function POST(req: NextRequest) {
 
     const reels = await readStore();
     const updated = [newReel, ...reels];
-    await writeStore(updated);
+    const storage = await writeStore(updated);
 
-    return NextResponse.json({ reel: newReel, reels: updated }, { status: 201 });
-  } catch {
     return NextResponse.json(
-      { error: "Failed to save reel" },
-      { status: 500 }
+      { reel: newReel, reels: updated, storage },
+      { status: 201 }
+    );
+  } catch (err) {
+    console.error("POST /api/reels failed:", err);
+    return NextResponse.json(
+      { error: "Invalid request payload." },
+      { status: 400 }
     );
   }
 }
@@ -96,7 +125,8 @@ export async function DELETE(req: NextRequest) {
     await writeStore(updated);
 
     return NextResponse.json({ reels: updated });
-  } catch {
+  } catch (err) {
+    console.error("DELETE /api/reels failed:", err);
     return NextResponse.json(
       { error: "Failed to delete reel" },
       { status: 500 }

@@ -35,6 +35,16 @@ export function CatalogSection({
 
   useEffect(() => {
     let active = true;
+    try {
+      const cached = localStorage.getItem("keydab_reels_cache");
+      if (cached) {
+        const parsed = JSON.parse(cached) as ReelItem[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setReels(parsed);
+        }
+      }
+    } catch {}
+
     fetch("/api/reels", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { reels?: ReelItem[] } | null) => {

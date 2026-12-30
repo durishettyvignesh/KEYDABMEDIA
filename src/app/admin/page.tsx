@@ -47,7 +47,12 @@ export default function AdminReelsPage() {
     try {
       const res = await fetch("/api/reels", { cache: "no-store" });
       const data = (await res.json()) as { reels?: ReelItem[] };
-      if (data.reels) setReels(data.reels);
+      if (data.reels) {
+        setReels(data.reels);
+        try {
+          localStorage.setItem("keydab_reels_cache", JSON.stringify(data.reels));
+        } catch {}
+      }
     } finally {
       setLoading(false);
     }
